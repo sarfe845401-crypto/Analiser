@@ -39,6 +39,8 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
     private var bubble: Button? = null
     private var resultView: TextView? = null
     private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var pendingSpeech: String? = null
     private var apiKey = ""
     private val busy = AtomicBoolean(false)
     private val main = Handler(Looper.getMainLooper())
@@ -216,7 +218,13 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                     setRequestProperty("Content-Type", "application/json")
                     setRequestProperty("x-goog-api-key", apiKey)
                 }
-                val prompt = """तुम Game Changer 5 मोबाइल क्रिकेट गेम के लाइव गेम-कोच हो। स्क्रीन में स्कोर, ओवर, विकेट, बल्लेबाज/गेंदबाज, फील्ड और मैच की स्थिति पहचानो। अगर खिलाड़ी बल्लेबाजी कर रहा है तो अगली गेंद के लिए सुरक्षित/आक्रामक शॉट की सलाह दो; गेंदबाजी में लाइन, लेंथ और अगली गेंद की रणनीति बताओ। केवल दिखाई दे रही जानकारी पर भरोसा करो, जो पढ़ न सको उसे साफ बताओ। सरल बोलचाल की हिंदी में 2-3 छोटे वाक्य दो।"""
+                val prompt = """तुम SARFE LIVE ANALYSER हो और खास तौर पर Game Changer 5 मोबाइल क्रिकेट गेम के कोच हो।
+इस स्क्रीनशॉट को ध्यान से देखकर पहले तय करो कि यह बल्लेबाजी स्क्रीन है, गेंदबाजी स्क्रीन है, फील्ड सेटिंग स्क्रीन है या गेम मेन्यू है।
+स्क्रीन पर सचमुच दिख रहे स्कोर, ओवर, विकेट, बल्लेबाज, गेंदबाज, शॉट बटन, गेंदबाजी विकल्प और फील्डर की स्थिति ही पढ़ो। कोई स्कोर, खिलाड़ी, बटन या फील्डर अपनी तरफ से मत बनाओ।
+अगर बल्लेबाजी स्क्रीन है: उपलब्ध शॉट बटनों में से एक सही विकल्प बताओ, किस दिशा में खेलना है बताओ, और जोखिम कम/मध्यम/ज्यादा बताओ।
+अगर गेंदबाजी स्क्रीन है: उपलब्ध गेंदबाजी विकल्पों में से लाइन/लेंथ या गेंद का प्रकार बताओ; स्क्रीन पर फील्ड सेटिंग उपलब्ध हो तभी फील्डर की जगह सुझाओ।
+अगर स्क्रीन से यह तय नहीं होता कि बल्लेबाजी है या गेंदबाजी, तो साफ कहो कि स्क्रीन स्पष्ट नहीं है और उपयोगकर्ता से सही स्क्रीन पर Analyze दबाने को कहो। अंधाधुंध सलाह मत दो।
+जवाब सिर्फ सरल बोलचाल की हिंदी में दो। पहले एक छोटा स्पष्ट एक्शन, फिर अधिकतम एक कारण। 2 छोटे वाक्यों से ज्यादा नहीं। गेम का बटन खुद दबाने का दावा मत करो।"""
                 val imagePart = JSONObject().put("inline_data",
                     JSONObject().put("mime_type", "image/jpeg")
                         .put("data", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)))
@@ -239,7 +247,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                 runOnMain {
                     bubble?.text = "🏏 फिर ANALYZE"
                     resultView?.text = answer
-                    tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "sarfe_game_advice")
+                    speakAdvice(answer)
                     busy.set(false)
                 }
             } catch (e: Exception) {
@@ -250,12 +258,20 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun speakAdvice(message: String) {
+        if (!ttsReady || tts == null) {
+            pendingSpeech = message
+            return
+        }
+        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "sarfe_advice_${System.currentTimeMillis()}")
+    }
+
     private fun runOnMain(action: () -> Unit) = main.post(action)
     private fun showToast(message: String) = runOnMain { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
     private fun finishBusy(message: String) = runOnMain {
         bubble?.text = "🏏 ANALYZE"
         resultView?.text = message
-        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "sarfe_error")
+        speakAdvice(message)
         busy.set(false)
     }
 
@@ -265,6 +281,8 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                 tts?.language = Locale.getDefault()
             }
+            ttsReady = true
+            pendingSpeech?.let { speakAdvice(it); pendingSpeech = null }
         }
     }
 
