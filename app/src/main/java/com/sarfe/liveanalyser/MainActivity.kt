@@ -17,18 +17,49 @@ import android.widget.TextView
 class MainActivity : Activity() {
     private lateinit var keyInput: EditText
     private val projectionRequest = 4102
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(28, 32, 28, 32); setBackgroundColor(0xFF101014.toInt()) }
-        val title = TextView(this).apply { text = "SARFE LIVE ANALYSER"; textSize = 25f; setTextColor(0xFFFF3B50.toInt()); gravity = Gravity.CENTER }
-        val desc = TextView(this).apply { text = "Game Changer 5 के अहम पलों पर हिंदी में क्रिकेट सलाह।\nAI केवल सलाह देगा, गेम के बटन खुद नहीं दबाएगा।"; textSize = 16f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; setPadding(0,20,0,24) }
-        keyInput = EditText(this).apply { hint = "Gemini API Key डालें (सिर्फ आपके फोन में)"; setSingleLine(true); setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFFAAAAAA.toInt()) }
-        val start = Button(this).apply { text = "स्क्रीन एनालिसिस शुरू करें"; setOnClickListener { beginCapture() } }
-        val note = TextView(this).apply { text = "पहली बार स्क्रीन शेयर और दूसरी ऐप के ऊपर दिखने की अनुमति देनी होगी। गेम में जाकर लाल ANALYZE बटन दबाने पर सलाह मिलेगी।"; textSize = 13f; setTextColor(0xFFCCCCCC.toInt()); setPadding(0,20,0,0) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(24, 28, 24, 28)
+            setBackgroundColor(0xFF101014.toInt())
+        }
+        val title = TextView(this).apply {
+            text = "SARFE LIVE ANALYSER"
+            textSize = 25f
+            setTextColor(0xFFFF3B50.toInt())
+            gravity = Gravity.CENTER
+        }
+        val desc = TextView(this).apply {
+            text = "GAME CHANGER 5 SPECIAL\nगेम के ऊपर तैरता ANALYZE बटन रहेगा। दबाने पर स्क्रीन Gemini AI को भेजी जाएगी और हिंदी में सलाह दिखाई व सुनाई जाएगी।"
+            textSize = 16f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, 20, 0, 24)
+        }
+        keyInput = EditText(this).apply {
+            hint = "Gemini API Key (फोन में ही सेव होगी)"
+            setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFFAAAAAA.toInt())
+        }
+        val start = Button(this).apply {
+            text = "गेम एनालाइज़र चालू करें"
+            setOnClickListener { beginCapture() }
+        }
+        val note = TextView(this).apply {
+            text = "अनुमति मिलने के बाद गेम खोलें। लाल ANALYZE बटन गेम के ऊपर रहेगा। हर बार दबाने पर नई सलाह मिलेगी।"
+            textSize = 13f
+            setTextColor(0xFFCCCCCC.toInt())
+            setPadding(0, 20, 0, 0)
+        }
         root.addView(title); root.addView(desc); root.addView(keyInput); root.addView(start); root.addView(note)
         setContentView(root)
         keyInput.setText(getPreferences(Context.MODE_PRIVATE).getString("gemini_key", ""))
     }
+
     private fun beginCapture() {
         val key = keyInput.text.toString().trim()
         if (key.isEmpty()) { keyInput.error = "Gemini API Key जरूरी है"; return }
@@ -37,17 +68,34 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), 4101)
             return
         }
-        val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        startActivityForResult(mgr.createScreenCaptureIntent(), projectionRequest)
+        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        startActivityForResult(manager.createScreenCaptureIntent(), projectionRequest)
     }
+
     @Deprecated("Android activity result callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 4101) { if (Settings.canDrawOverlays(this)) beginCapture() }
-        if (requestCode == projectionRequest && resultCode == RESULT_OK && data != null) {
-            val svc = Intent(this, CaptureService::class.java).apply { putExtra("resultCode", resultCode); putExtra("projectionData", data); putExtra("apiKey", keyInput.text.toString().trim()) }
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc)
-            finish()
+        if (requestCode == 4101) {
+            if (Settings.canDrawOverlays(this)) beginCapture()
+            return
+        }
+        if (requestCode == projectionRequest) {
+            if (resultCode != RESULT_OK || data == null) {
+                android.widget.Toast.makeText(this, "स्क्रीन शेयर अनुमति नहीं मिली", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            val service = Intent(this, CaptureService::class.java).apply {
+                putExtra("resultCode", resultCode)
+                putExtra("projectionData", data)
+                putExtra("apiKey", keyInput.text.toString().trim())
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+                android.widget.Toast.makeText(this, "एनालाइज़र चालू हो रहा है। अब Game Changer 5 खोलें।", android.widget.Toast.LENGTH_LONG).show()
+                finish()
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(this, "Service शुरू नहीं हुई: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
