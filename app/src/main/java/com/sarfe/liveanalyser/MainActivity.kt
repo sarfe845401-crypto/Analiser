@@ -27,17 +27,28 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF101014.toInt())
         }
         val title = TextView(this).apply {
-            text = "SARFE LIVE ANALYSER"
-            textSize = 25f
+            text = "SARFE CRICKET AI"
+            textSize = 27f
             setTextColor(0xFFFF3B50.toInt())
             gravity = Gravity.CENTER
         }
         val desc = TextView(this).apply {
-            text = "GAME CHANGER 5 SPECIAL\nगेम के ऊपर तैरता ANALYZE बटन रहेगा। दबाने पर स्क्रीन Gemini AI को भेजी जाएगी और हिंदी में सलाह दिखाई व सुनाई जाएगी।"
-            textSize = 16f
+            text = "GROUND CAMERA + GAME ANALYSER\nएक मोबाइल कैमरे से ग्राउंड की डिलीवरी रिकॉर्ड करें या Game Changer 5 की स्क्रीन का AI विश्लेषण करें।"
+            textSize = 15f
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
-            setPadding(0, 20, 0, 24)
+            setPadding(0, 18, 0, 18)
+        }
+        val cameraButton = Button(this).apply {
+            text = "🏏  ग्राउंड कैमरा खोलें"
+            setOnClickListener { startActivity(Intent(this@MainActivity, BallCameraActivity::class.java)) }
+        }
+        val divider = TextView(this).apply {
+            text = "GAME CHANGER 5 SCREEN ANALYSER"
+            textSize = 12f
+            setTextColor(0xFFFF9AA8.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, 14, 0, 8)
         }
         keyInput = EditText(this).apply {
             hint = "Gemini API Key (फोन में ही सेव होगी)"
@@ -46,16 +57,22 @@ class MainActivity : Activity() {
             setHintTextColor(0xFFAAAAAA.toInt())
         }
         val start = Button(this).apply {
-            text = "गेम एनालाइज़र चालू करें"
+            text = "गेम स्क्रीन एनालाइज़र चालू करें"
             setOnClickListener { beginCapture() }
         }
         val note = TextView(this).apply {
-            text = "अनुमति मिलने के बाद गेम खोलें। लाल ANALYZE बटन गेम के ऊपर रहेगा। हर बार दबाने पर नई सलाह मिलेगी।"
-            textSize = 13f
+            text = "ग्राउंड कैमरा मोड में अभी वीडियो रिकॉर्डिंग और कैमरा FPS उपलब्ध हैं। गेंद की स्पीड/स्विंग और बैटिंग ट्रैकिंग अगला विकास चरण है।"
+            textSize = 12f
             setTextColor(0xFFCCCCCC.toInt())
-            setPadding(0, 20, 0, 0)
+            setPadding(0, 18, 0, 0)
         }
-        root.addView(title); root.addView(desc); root.addView(keyInput); root.addView(start); root.addView(note)
+        root.addView(title)
+        root.addView(desc)
+        root.addView(cameraButton)
+        root.addView(divider)
+        root.addView(keyInput)
+        root.addView(start)
+        root.addView(note)
         setContentView(root)
         keyInput.setText(getPreferences(Context.MODE_PRIVATE).getString("gemini_key", ""))
     }
