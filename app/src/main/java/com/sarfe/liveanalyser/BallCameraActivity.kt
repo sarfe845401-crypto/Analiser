@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.FallbackStrategy
@@ -136,7 +137,12 @@ class BallCameraActivity : Activity() {
                     image.close()
                 }
                 provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, captureUseCase, analysis)
+                val useCaseGroup = UseCaseGroup.Builder()
+                    .addUseCase(preview)
+                    .addUseCase(captureUseCase)
+                    .addUseCase(analysis)
+                    .build()
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, useCaseGroup)
                 status.text = "कैमरा तैयार • पिच को पूरे फ्रेम में रखें"
             } catch (e: Exception) {
                 status.text = "कैमरा शुरू नहीं हुआ: ${e.localizedMessage ?: "unknown error"}"
