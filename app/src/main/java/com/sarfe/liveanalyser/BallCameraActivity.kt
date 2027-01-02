@@ -118,7 +118,8 @@ class BallCameraActivity : Activity() {
                 val recorder = Recorder.Builder()
                     .setQualitySelector(QualitySelector.from(Quality.FHD, FallbackStrategy.higherQualityOrLowerThan(Quality.HD)))
                     .build()
-                videoCapture = VideoCapture.withOutput(recorder)
+                val captureUseCase = VideoCapture.withOutput(recorder)
+                videoCapture = captureUseCase
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
@@ -135,7 +136,7 @@ class BallCameraActivity : Activity() {
                     image.close()
                 }
                 provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, videoCapture, analysis)
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, captureUseCase, analysis)
                 status.text = "कैमरा तैयार • पिच को पूरे फ्रेम में रखें"
             } catch (e: Exception) {
                 status.text = "कैमरा शुरू नहीं हुआ: ${e.localizedMessage ?: "unknown error"}"
