@@ -1,7 +1,7 @@
 package com.sarfe.liveanalyser
 
 import android.Manifest
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
@@ -30,7 +30,7 @@ import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class BallCameraActivity : Activity() {
+class BallCameraActivity : ComponentActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var status: TextView
     private lateinit var fpsText: TextView
